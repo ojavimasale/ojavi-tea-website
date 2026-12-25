@@ -13,7 +13,7 @@ const post=[['title'],['slug'],['excerpt'],['content','textarea'],['image_url','
 const S={Products:{table:'products',f:[['name'],['price','number'],['pack_size'],['description','textarea'],['image_url','image'],['published','checkbox']]},
 Blogs:{table:'posts',type:'blog',f:post},Recipes:{table:'posts',type:'recipe',f:post},Enquiries:{table:'enquiries'}};
 let db;
-try{db=supabase.createClient(URL_,KEY)}catch(e){say('Setup needed: add your Supabase URL and key in admin.html.')}
+try{db=supabase.createClient(URL,KEY)}catch(e){say('Setup needed: add your Supabase URL and key in admin.html.')}
 $('in').onclick=async()=>{if(!db)return;const{error}=await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value});if(error)return say(error.message);
 const{data}=await db.rpc('is_admin');if(!data){await db.auth.signOut();return say('This account is not an admin.')}
 say('');$('login').hidden=true;$('app').hidden=false;show('Products')};
