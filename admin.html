@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Ojavi Tea Admin</title>
+<style>body{margin:0 auto;max-width:800px;padding:20px;font:16px/1.5 system-ui,sans-serif;background:#f9f6f1;color:#1c2a22}h1,h2{color:#0b4021}button{background:#6f930f;color:#fff;border:0;border-radius:20px;padding:9px 18px;margin:4px 4px 4px 0;cursor:pointer}label{display:block;margin:10px 0;font-weight:600}input,textarea,select{display:block;width:100%;box-sizing:border-box;padding:9px;border:1px solid #6f930f;border-radius:8px;font:inherit}input[type=checkbox]{display:inline;width:auto}.row{display:flex;justify-content:space-between;gap:10px;border-top:3px solid #fcc63c;padding:10px 0;white-space:pre-wrap}[hidden]{display:none!important}</style></head><body>
+<h1>Ojavi Tea Admin</h1><p id="msg" role="status"></p>
+<div id="login"><label>Email<input id="em" type="email"></label><label>Password<input id="pw" type="password"></label><button id="in">Log in</button></div>
+<div id="app" hidden><nav id="nav"></nav><h2 id="head"></h2><div id="form"></div><div id="list"></div></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// Paste your own two values from Supabase > Project Settings > API
+const URL_='YOUR_PROJECT_URL', KEY='YOUR_ANON_PUBLIC_KEY';
+const $=i=>document.getElementById(i), say=t=>$('msg').textContent=t;
+const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
+const post=[['title'],['slug'],['excerpt'],['content','textarea'],['image_url','image'],['published','checkbox']];
+const S={Products:{table:'products',f:[['name'],['price','number'],['pack_size'],['description','textarea'],['image_url','image'],['published','checkbox']]},
+Blogs:{table:'posts',type:'blog',f:post},Recipes:{table:'posts',type:'recipe',f:post},Enquiries:{table:'enquiries'}};
+let db;
+try{db=supabase.createClient(URL_,KEY)}catch(e){say('Setup needed: add your Supabase URL and key in admin.html.')}
+$('in').onclick=async()=>{if(!db)return;const{error}=await db.auth.signInWithPassword({email:$('em').value,password:$('pw').value});if(error)return say(error.message);
+const{data}=await db.rpc('is_admin');if(!data){await db.auth.signOut();return say('This account is not an admin.')}
+say('');$('login').hidden=true;$('app').hidden=false;show('Products')};
+Object.keys(S).forEach(n=>$('nav').append(el('button',{textContent:n,onclick:()=>show(n)})));
+$('nav').append(el('button',{textContent:'Log out',onclick:async()=>{await db.auth.signOut();location.reload()}}));
+async function show(n){const s=S[n];$('head').textContent=n;$('form').replaceChildren();$('list').replaceChildren();say('');
+let q=db.from(s.table).select('*').order('id',{ascending:false});if(s.type)q=q.eq('type',s.type);
+const{data,error}=await q;if(error)return say(error.message);
+if(s.f)$('form').append(el('button',{textContent:'Add new',onclick:()=>edit(n,{})}));
+if(!data.length)$('list').append(el('p',{textContent:'Nothing here yet.'}));
+data.forEach(r=>{const b=el('div');if(s.f)b.append(el('button',{textContent:'Edit',onclick:()=>edit(n,r)}));
+const d=el('button',{textContent:'Delete'});d.onclick=async()=>{if(d.textContent==='Delete'){d.textContent='Tap again to delete';return}const{error}=await db.from(s.table).delete().eq('id',r.id);error?say(error.message):show(n)};b.append(d);
+const text=s.f?(r.title||r.name)+(r.published?' (live)':' (draft)'):[new Date(r.created_at).toLocaleString('en-IN'),r.name,r.phone,r.message].join('\n');
+$('list').append(el('div',{className:'row'},el('span',{textContent:text}),b))})}
+function edit(n,r){const s=S[n],inp={};$('form').replaceChildren();
+s.f.forEach(([k,t='text'])=>{const i=el(t==='textarea'?'textarea':'input');if(t==='textarea')i.rows=8;else i.type=t==='image'?'file':t;
+if(t==='image')i.accept='image/*';else if(t==='checkbox')i.checked=!!r[k];else i.value=r[k]??'';
+inp[k]=[i,t];$('form').append(el('label',{},k.replace('_',' '),i))});
+const save=el('button',{textContent:'Save'});
+save.onclick=async()=>{save.disabled=true;say('Saving…');const row=s.type?{type:s.type}:{};
+try{for(const[k,[i,t]]of Object.entries(inp)){
+if(t==='image'){const f=i.files[0];if(!f)continue;const path=Date.now()+'-'+f.name.replace(/[^\w.]/g,'_');const{error}=await db.storage.from('images').upload(path,f);if(error)throw error;row[k]=db.storage.from('images').getPublicUrl(path).data.publicUrl}
+else row[k]=t==='checkbox'?i.checked:t==='number'?(i.value===''?null:+i.value):i.value.trim()}
+const{error}=r.id?await db.from(s.table).update(row).eq('id',r.id):await db.from(s.table).insert(row);if(error)throw error;show(n)}
+catch(e){say(e.message);save.disabled=false}};
+$('form').append(save,el('button',{textContent:'Cancel',onclick:()=>show(n)}))}
+</script></body></html>
