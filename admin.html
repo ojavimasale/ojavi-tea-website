@@ -127,7 +127,8 @@ const S={
     ['image_url','image'],['image_alt','text'],['seo_title','text'],['seo_description','textarea'],['published','checkbox']
   ]},
   Recipes:{table:'posts',type:'recipe',permission:'posts_manage',fields:[
-    ['title','text'],['slug','slug'],['excerpt','textarea'],['content','textarea'],
+    ['title','text'],['slug','slug'],['excerpt','textarea'],['recipe_meta','text'],['content','textarea'],
+    ['recipe_product_slug','text'],['recipe_product_label','text'],['recipe_next_slug','text'],
     ['image_url','image'],['image_alt','text'],['seo_title','text'],['seo_description','textarea'],['published','checkbox']
   ]},
   'Social Media':{table:'social_links',permission:'social_manage',fields:[
@@ -141,6 +142,7 @@ const labels={
   image_url:'Product image — upload or replace',image_alt:'Image alt text',
   seo_title:'SEO title',seo_description:'SEO meta description',
   title:'Title',slug:'URL slug',excerpt:'Short summary',content:'Full content',
+  recipe_meta:'Recipe details (cuisine, preparation time, cook time, servings, difficulty)',recipe_product_slug:'Related tea URL slug (optional)',recipe_product_label:'Related tea button text (optional)',recipe_next_slug:'Next recipe URL slug (optional)',
   platform:'Social media platform',label:'Display label (optional)',url:'Profile / channel URL',
   sort_order:'Display order',active:'Show this profile in the website footer',
   published:'Publish on website'
