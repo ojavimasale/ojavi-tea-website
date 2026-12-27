@@ -282,6 +282,9 @@ img,svg,video,canvas{max-width:100%}
 const SUPABASE_URL='https://tybxwjhpkjkknduqiebs.supabase.co';
 const SUPABASE_ANON_KEY='sb_publishable_v2QS2_TsuGta7YMF68Nqww_8-Aj4k7s';
 const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+const T={'regular-tea':[0,'Regular Tea','An everyday tea for a strong and refreshing cup of chai.','',['Strong taste','Refreshing','Good for daily use']],
+'premium-tea':[1,'Premium Tea Powder','A richer tea with superior aroma.','₹299 / 250 g',['Rich taste','Stronger aroma']],
+'masala-chai':[2,'Masala Chai Powder','A blend of tea and Indian spices.','',['Tea blended with Indian spices','Made for masala chai']]};
 const $=id=>document.getElementById(id);
 const makeSlug=value=>String(value||'').toLowerCase().trim().normalize('NFKD')
   .replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
