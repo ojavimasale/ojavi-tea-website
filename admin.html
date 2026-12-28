@@ -103,6 +103,8 @@ let permissions={};
 let ownerRecordDeletionAllowed=false;
 let currentEnquiries=[];
 let activeTab='Products';
+let viewEpoch=0;
+const isCurrentView=epoch=>epoch===viewEpoch;
 
 const SECTIONS=[
   {name:'Products',permission:'products_manage'},
@@ -195,6 +197,7 @@ async function uploadImage(file,table){
   return db.storage.from('images').getPublicUrl(path).data.publicUrl;
 }
 function buildForm(name,record={}){
+  const epoch=viewEpoch;
   const config=S[name],inputs={};
   $('form').replaceChildren();
   config.fields.forEach(([key,type])=>{
@@ -249,11 +252,10 @@ function buildForm(name,record={}){
         ? await db.from(config.table).update(row).eq('id',record.id)
         : await db.from(config.table).insert(row);
       if(result.error)throw result.error;
-      say('Saved successfully.');
-      await show(name);
+      if(isCurrentView(epoch)){say('Saved successfully.');await show(name);}
     }catch(error){
       console.error('Admin save failed:',error);
-      say(error.message||'Could not save this item.');
+      if(isCurrentView(epoch))say(error.message||'Could not save this item.');
       save.disabled=false;
     }
   });
@@ -264,6 +266,7 @@ function buildForm(name,record={}){
   actionRow.append(save,preview,cancel);$('form').append(actionRow);
 }
 function renderGenericList(name,rows){
+  const epoch=viewEpoch;
   const config=S[name];$('list').replaceChildren();
   if(!rows.length){$('list').append(el('div',{className:'empty',textContent:'Nothing here yet. Click “+ Add new” to start.'}));return;}
   rows.forEach(row=>{
@@ -284,12 +287,12 @@ function renderGenericList(name,rows){
     del.addEventListener('click',async()=>{
       if(!confirm('Delete this item? This cannot be undone.'))return;
       const {error}=await db.from(config.table).delete().eq('id',row.id);
-      error?say(error.message):show(name);
+      if(isCurrentView(epoch)){error?say(error.message):show(name);}
     });
     card.append(del);$('list').append(card);
   });
 }
-async function showGeneric(name){
+async function showGeneric(name,epoch){
   const config=S[name];
   $('head').textContent=name;$('add').hidden=false;$('export').hidden=true;
   $('form').replaceChildren();$('list').replaceChildren();say('');
@@ -297,15 +300,17 @@ async function showGeneric(name){
   let q=db.from(config.table).select('*').order('id',{ascending:false});
   if(config.type)q=q.eq('type',config.type);
   const {data,error}=await q;
+  if(!isCurrentView(epoch))return;
   if(error){say(error.message);return;}
   renderGenericList(name,data||[]);
 }
-async function showHeroSelector(){
+async function showHeroSelector(epoch){
   $('head').textContent='Hero of the Month';$('add').hidden=true;$('export').hidden=true;
   $('form').replaceChildren();$('list').replaceChildren();say('');
   const {data,error}=await db.from('products')
     .select('id,name,price,pack_size,image_url,published,is_hero')
     .eq('published',true).order('name');
+  if(!isCurrentView(epoch))return;
   if(error){say(error.message);return;}
   const rows=data||[];
   const current=rows.find(row=>row.is_hero);
@@ -335,14 +340,14 @@ async function showHeroSelector(){
     const {error}=await db.rpc('set_hero_product',{p_product_id:Number(select.value)});
     if(error){say(error.message);save.disabled=false;return;}
     say('Product of the Month updated. Refresh the public website to see the change.');
-    showHeroSelector();
+    if(isCurrentView(epoch))show('Hero of the Month');
   });
   const clear=el('button',{className:'ghost',textContent:'Clear selection'});
   clear.addEventListener('click',async()=>{
     if(!confirm('Clear the featured product? The original Premium Tea feature will be shown as a fallback.'))return;
     const {error}=await db.rpc('set_hero_product',{p_product_id:null});
     if(error){say(error.message);return;}
-    say('Featured product cleared.');showHeroSelector();
+    if(isCurrentView(epoch)){say('Featured product cleared.');show('Hero of the Month');}
   });
   buttons.append(save,clear);$('form').append(buttons);
   rows.forEach(row=>{
@@ -353,7 +358,7 @@ async function showHeroSelector(){
   });
   if(!rows.length)$('list').append(el('div',{className:'empty',textContent:'Publish at least one product before selecting Product of the Month.'}));
 }
-async function showEmployees(){
+async function showEmployees(epoch){
   $('head').textContent='Employees';$('add').hidden=true;$('export').hidden=true;
   $('form').replaceChildren();$('list').replaceChildren();say('');
   if(permissions.role!=='owner'){say('Only the owner can invite or manage employee accounts.');return;}
@@ -381,7 +386,9 @@ async function showEmployees(){
   });
   $('form').append(emailLabel,roleLabel,invite);
   async function loadEmployees(){
+    if(!isCurrentView(epoch))return;
     const {data,error}=await db.from('team_members').select('user_id,email,role,active,created_at').order('created_at',{ascending:false});
+  if(!isCurrentView(epoch))return;
     if(error){say(error.message);return;}
     $('list').replaceChildren();
     (data||[]).forEach(member=>{
@@ -412,7 +419,7 @@ async function showEmployees(){
   }
   loadEmployees();
 }
-async function showReports(){
+async function showReports(epoch){
   $('head').textContent='Reports & Notifications';$('add').hidden=true;$('export').hidden=true;
   $('form').replaceChildren();$('list').replaceChildren();say('');
   if(permissions.role!=='owner'){say('Only the owner can manage WhatsApp report recipients.');return;}
@@ -442,7 +449,9 @@ async function showReports(){
   });
   $('form').append(nameLabel,phoneLabel,consentLabel,add);
   async function loadRecipients(){
+    if(!isCurrentView(epoch))return;
     const {data,error}=await db.from('report_recipients').select('*').order('created_at',{ascending:false});
+  if(!isCurrentView(epoch))return;
     if(error){say(error.message);return;}
     $('list').replaceChildren();
     (data||[]).forEach(recipient=>{
@@ -467,6 +476,7 @@ async function showReports(){
     const {data:deliveries,error:deliveryError}=await db.from('report_deliveries')
       .select('report_date,recipient_phone_masked,status,error_summary,created_at')
       .order('created_at',{ascending:false}).limit(50);
+  if(!isCurrentView(epoch))return;
     if(deliveryError){$('list').append(el('p',{className:'row-meta',textContent:'Delivery history is unavailable: '+deliveryError.message}));return;}
     (deliveries||[]).forEach(item=>{
       $('list').append(el('div',{className:'row'},
@@ -496,7 +506,7 @@ async function confirmOwnerRecordDeletion(table,id,label,button){
   }catch(error){say('Could not delete this record. Please try again.');return false;}
   finally{button.disabled=false;}
 }
-async function showEnquiries(){
+async function showEnquiries(epoch){
   $('head').textContent='Enquiries';$('add').hidden=true;$('export').hidden=!permissions.enquiries_export;
   $('form').replaceChildren();$('list').replaceChildren();say('');
   const filters=el('div',{className:'filter-row'});
@@ -505,6 +515,7 @@ async function showEnquiries(){
   const source=el('select');['All sources','Website','Instagram','Facebook','LinkedIn','YouTube','Snapchat','Other'].forEach((v,i)=>source.append(el('option',{value:i===0?'':v,textContent:v})));
   filters.append(search,status,source);$('form').append(filters);
   const {data,error}=await db.from('enquiries').select('id,created_at,name,business_name,phone,country_code,phone_number,email,enquiry_type,product_name,source,status,message,notes').order('created_at',{ascending:false}).limit(1000);
+  if(!isCurrentView(epoch))return;
   if(error){say(error.message);return;}
   currentEnquiries=data||[];
   if(currentEnquiries.length===1000){
@@ -512,6 +523,7 @@ async function showEnquiries(){
   }
   let visibleEnquiries=currentEnquiries.slice();
   function draw(){
+    if(!isCurrentView(epoch))return;
     $('list').replaceChildren();
     const q=search.value.trim().toLowerCase();
     const rows=currentEnquiries.filter(r=>
@@ -546,7 +558,7 @@ async function showEnquiries(){
         del.addEventListener('click',async()=>{
           if(await confirmOwnerRecordDeletion('enquiries',r.id,'enquiry',del)){
             currentEnquiries=currentEnquiries.filter(item=>item.id!==r.id);
-            if(activeTab==='Enquiries'){draw();say('Enquiry deleted.');}
+            if(isCurrentView(epoch)){draw();say('Enquiry deleted.');}
           }
         });
         actions.append(del);
@@ -581,10 +593,11 @@ async function showEnquiries(){
     finally{button.disabled=false;button.textContent='Download full Excel';}
   };
 }
-async function showSEO(){
+async function showSEO(epoch){
   $('head').textContent='SEO Settings';$('add').hidden=true;$('export').hidden=true;
   $('form').replaceChildren();$('list').replaceChildren();say('');
   const {data,error}=await db.from('site_settings').select('*').eq('id',true).maybeSingle();
+  if(!isCurrentView(epoch))return;
   if(error){say(error.message);return;}
   const title=el('input',{value:data?.meta_title||'Ojavi Tea | Authentic Indian Chai'});
   const description=el('textarea',{rows:5});description.value=data?.meta_description||'';
@@ -598,7 +611,7 @@ async function showSEO(){
   $('form').append(label1,label2,save);
   $('list').append(el('div',{className:'panel-note'},el('p',{textContent:'Individual Products, Blogs and Recipes also have SEO title and description fields in their edit forms.'})));
 }
-async function showActivity(){
+async function showActivity(epoch){
   $('head').textContent='Activity & Backups';$('add').hidden=true;$('export').hidden=true;
   $('form').replaceChildren();$('list').replaceChildren();say('');
   const note=el('div',{className:'panel-note'});
@@ -606,6 +619,7 @@ async function showActivity(){
   note.append(el('p',{textContent:'Database backups and point-in-time recovery are controlled by your Supabase project plan and dashboard settings. Enable scheduled backups / PITR there, and keep an additional periodic export in a secure company location.'}));
   $('form').append(note);
   const {data,error}=await db.from('admin_activity_log').select('id,actor_id,entity_type,entity_id,action,created_at').order('created_at',{ascending:false}).limit(200);
+  if(!isCurrentView(epoch))return;
   if(error){say(error.message);return;}
   (data||[]).forEach(log=>{
     const row=el('div',{className:'row'},el('div',{className:'info'},
@@ -617,8 +631,8 @@ async function showActivity(){
       const del=el('button',{className:'danger',textContent:'Delete activity',type:'button'});
       del.addEventListener('click',async()=>{
         if(await confirmOwnerRecordDeletion('admin_activity_log',log.id,'activity record',del)){
-          if(activeTab==='Activity & Backups'){
-            await showActivity();say('Activity record deleted.');
+          if(isCurrentView(epoch)){
+            await show('Activity & Backups');if(activeTab==='Activity & Backups')say('Activity record deleted.');
           }
         }
       });
@@ -629,16 +643,17 @@ async function showActivity(){
   if(!data?.length)$('list').append(el('div',{className:'empty',textContent:'No activity recorded yet.'}));
 }
 async function show(name){
+  const epoch=++viewEpoch;
   activeTab=name;
   document.querySelectorAll('#nav button').forEach(btn=>btn.classList.toggle('on',btn.dataset.tab===name));
   $('form').replaceChildren();$('list').replaceChildren();say('');
-  if(name==='Hero of the Month')return showHeroSelector();
-  if(name==='Employees')return showEmployees();
-  if(name==='Reports & Notifications')return showReports();
-  if(name==='Enquiries')return showEnquiries();
-  if(name==='SEO Settings')return showSEO();
-  if(name==='Activity & Backups')return showActivity();
-  return showGeneric(name);
+  if(name==='Hero of the Month')return showHeroSelector(epoch);
+  if(name==='Employees')return showEmployees(epoch);
+  if(name==='Reports & Notifications')return showReports(epoch);
+  if(name==='Enquiries')return showEnquiries(epoch);
+  if(name==='SEO Settings')return showSEO(epoch);
+  if(name==='Activity & Backups')return showActivity(epoch);
+  return showGeneric(name,epoch);
 }
 function buildNavigation(){
   const nav=$('nav');nav.replaceChildren();
