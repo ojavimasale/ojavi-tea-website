@@ -471,6 +471,9 @@ footer{width:100%;max-width:100%}
 #hero-product #hero-product-description{overflow-wrap:anywhere}
 #hero-product .hero-product-headline{color:#ffc83d;text-align:left;white-space:nowrap;position:relative;z-index:3;line-height:.90;letter-spacing:-.065em;overflow:visible}
 #hero-product .hero-product-headline span{color:var(--green)}
+/* Reinforce the embedded bold face to preserve the original desktop headline on all devices. */
+#hero-product .hero-product-headline{-webkit-text-stroke:.025em currentColor;paint-order:stroke fill}
+#hero-product .hero-product-headline span{-webkit-text-stroke-color:currentColor}
 @media(min-width:901px){
   #hero-product{padding-bottom:12cqw}
   #hero-product .hero-product-headline{font-size:19.4cqw;width:max-content;transform:scaleX(1.12);transform-origin:left top;margin:0 0 -8.9cqw 1.0cqw}
