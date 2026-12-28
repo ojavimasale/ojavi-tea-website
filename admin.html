@@ -100,6 +100,7 @@ const say=message=>{
   if($('lmsg'))$('lmsg').textContent=message||'';
 };
 let permissions={};
+let ownerRecordDeletionAllowed=false;
 let currentEnquiries=[];
 let activeTab='Products';
 
@@ -480,6 +481,21 @@ async function showReports(){
   }
   loadRecipients();
 }
+// Fail closed: the UI checks the same authenticated owner permission enforced by database RLS.
+async function confirmOwnerRecordDeletion(table,id,label,button){
+  if(!ownerRecordDeletionAllowed || permissions.role!=='owner')return false;
+  if(!['enquiries','admin_activity_log'].includes(table))return false;
+  if(!window.confirm('Permanently delete this '+label+'? This cannot be undone.'))return false;
+  button.disabled=true;
+  try{
+    const {data:allowed,error:permissionError}=await db.rpc('can_delete_ojavi_owner_records');
+    if(permissionError||allowed!==true){say('Only the designated owner may delete this record.');return false;}
+    const {data,error}=await db.from(table).delete().eq('id',id).select('id').maybeSingle();
+    if(error||!data){say(error?.message||'No record was deleted. It may already have been removed, or access was denied.');return false;}
+    return true;
+  }catch(error){say('Could not delete this record. Please try again.');return false;}
+  finally{button.disabled=false;}
+}
 async function showEnquiries(){
   $('head').textContent='Enquiries';$('add').hidden=true;$('export').hidden=!permissions.enquiries_export;
   $('form').replaceChildren();$('list').replaceChildren();say('');
@@ -524,7 +540,18 @@ async function showEnquiries(){
         const {error}=await db.from('enquiries').update({status:statusSelect.value,notes:notes.value.trim()}).eq('id',r.id);
         if(error)say(error.message);else{r.status=statusSelect.value;r.notes=notes.value.trim();say('Enquiry updated.');draw();}
       });
-      row.append(el('div',{className:'row-actions'},statusSelect,notes,update));$('list').append(row);
+      const actions=el('div',{className:'row-actions'},statusSelect,notes,update);
+      if(ownerRecordDeletionAllowed&&permissions.role==='owner'){
+        const del=el('button',{className:'danger',textContent:'Delete enquiry',type:'button'});
+        del.addEventListener('click',async()=>{
+          if(await confirmOwnerRecordDeletion('enquiries',r.id,'enquiry',del)){
+            currentEnquiries=currentEnquiries.filter(item=>item.id!==r.id);
+            if(activeTab==='Enquiries'){draw();say('Enquiry deleted.');}
+          }
+        });
+        actions.append(del);
+      }
+      row.append(actions);$('list').append(row);
     });
     if(!rows.length)$('list').append(el('div',{className:'empty',textContent:'No enquiries match these filters.'}));
   }
@@ -581,11 +608,23 @@ async function showActivity(){
   const {data,error}=await db.from('admin_activity_log').select('id,actor_id,entity_type,entity_id,action,created_at').order('created_at',{ascending:false}).limit(200);
   if(error){say(error.message);return;}
   (data||[]).forEach(log=>{
-    $('list').append(el('div',{className:'row'},el('div',{className:'info'},
+    const row=el('div',{className:'row'},el('div',{className:'info'},
       el('strong',{textContent:log.action+' · '+log.entity_type}),
       el('div',{className:'row-meta',textContent:new Date(log.created_at).toLocaleString('en-IN')+' · Record '+log.entity_id}),
       el('div',{className:'row-meta',textContent:log.actor_id||'System / scheduled function'})
-    )));
+    ));
+    if(ownerRecordDeletionAllowed&&permissions.role==='owner'){
+      const del=el('button',{className:'danger',textContent:'Delete activity',type:'button'});
+      del.addEventListener('click',async()=>{
+        if(await confirmOwnerRecordDeletion('admin_activity_log',log.id,'activity record',del)){
+          if(activeTab==='Activity & Backups'){
+            await showActivity();say('Activity record deleted.');
+          }
+        }
+      });
+      row.append(el('div',{className:'row-actions'},del));
+    }
+    $('list').append(row);
   });
   if(!data?.length)$('list').append(el('div',{className:'empty',textContent:'No activity recorded yet.'}));
 }
@@ -616,6 +655,13 @@ async function enterDashboard(){
   const {data:perms,error}=await db.rpc('current_user_permissions');
   if(error||!perms?.authenticated){say('Your admin permissions could not be verified.');await db.auth.signOut();return;}
   permissions=perms;
+  ownerRecordDeletionAllowed=false;
+  if(permissions.role==='owner'){
+    try{
+      const {data,error}=await db.rpc('can_delete_ojavi_owner_records');
+      ownerRecordDeletionAllowed=!error&&data===true;
+    }catch{ownerRecordDeletionAllowed=false;}
+  }
   $('login').hidden=true;$('app').hidden=false;
   buildNavigation();
   const first=SECTIONS.find(s=>(!s.owner||permissions.role==='owner')&&(!s.permission||permissions[s.permission]));
