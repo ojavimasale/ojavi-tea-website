@@ -1,6 +1,24 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url>
-    <loc>https://www.ojavitea.com/</loc>
-  </url>
+  <url><loc>https://www.ojavitea.com/</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=recipes</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=blog</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=contact</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=product-masala-chai</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=product-premium-tea</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=product-regular-tea</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=product-ojavi-green-tea-1</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=classic-masala-chai</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=adrak-chai</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=elaichi-chai</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=mumbai-cutting-chai</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=kesar-chai</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=bulk-tea-buying-guide</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=why-tea-is-special-in-indian-homes</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=how-to-store-tea-powder</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=tea-brewing-mistakes</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=perfect-masala-chai-at-home</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=regular-tea-vs-premium-tea</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=ultimate-guide-to-indian-chai</loc></url>
+  <url><loc>https://www.ojavitea.com/?page=why-green-tea-is-a-refreshing-choice-for-your-daily-routine</loc></url>
 </urlset>
